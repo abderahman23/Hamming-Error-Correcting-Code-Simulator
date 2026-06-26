@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hamming Error-Correcting Code Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .control-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            color: #2a5298;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 3px solid #2a5298;
+            padding-bottom: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: #333;
+        }
+
+        .bit-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 15px 0;
+            justify-content: center;
+        }
+
+        .bit {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            border: 3px solid transparent;
+        }
+
+        .bit:hover {
+            transform: scale(1.1);
+        }
+
+        .bit.data {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .bit.parity {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .bit.error {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%) !important;
+            color: white;
+            border-color: #ff0000;
+            animation: pulse 1s infinite;
+        }
+
+        .bit.corrected {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%) !important;
+            color: white;
+            border-color: #00ff00;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .bit-label {
+            position: absolute;
+            bottom: -20px;
+            font-size: 0.7em;
+            color: #666;
+            font-weight: normal;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 5px solid #2196f3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .success-box {
+            background: #e8f5e9;
+            border-left: 5px solid #4caf50;
+        }
+
+        .error-box {
+            background: #ffebee;
+            border-left: 5px solid #f44336;
+        }
+
+        .warning-box {
+            background: #fff3e0;
+            border-left: 5px solid #ff9800;
+        }
+
+        .diagram {
+            background: #fff;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .memory-block {
+            display: inline-block;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 10px;
+            border: 3px solid #2a5298;
+        }
+
+        .arrow {
+            font-size: 2em;
+            color: #2a5298;
+            margin: 0 10px;
+        }
+
+        .syndrome-display {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .syndrome-bit {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+            background: #ff9800;
+            color: white;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            margin: 0 5px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .step.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .step.completed {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+            color: white;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+        }
+
+        .tab-container {
+            margin-top: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #2a5298;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 0 10px 10px 10px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .calculation-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .calculation-table th, .calculation-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .calculation-table th {
+            background: #2a5298;
+            color: white;
+        }
+
+        .calculation-table tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        .highlight {
+            background: yellow;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .bit {
+                width: 40px;
+                height: 40px;
+                font-size: 1em;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Hamming Error-Correcting Code Simulator</h1>
+        <p class="subtitle">BLM230 Bilgisayar Mimarisi - Proje Ödevi</p>
+
+        <div class="step-indicator">
+            <div class="step active" id="step1">
+                <strong>1. Veri Girişi</strong><br>
+                <small>Hamming Code oluştur</small>
+            </div>
+            <div class="step" id="step2">
+                <strong>2. Bellek Yazma</strong><br>
+                <small>Veriyi belleğe kaydet</small>
+            </div>
+            <div class="step" id="step3">
+                <strong>3. Hata Oluştur</strong><br>
+                <small>Yapay hata ekle</small>
+            </div>
+            <div class="step" id="step4">
+                <strong>4. Hata Tespit</strong><br>
+                <small>Sendrom & Düzeltme</small>
+            </div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                <span>Veri Bitleri</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+                <span>Parity Bitleri</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);"></div>
+                <span>Hatalı Bit</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);"></div>
+                <span>Düzeltilmiş Bit</span>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="panel">
+                <h2>📥 Veri Girişi</h2>
+                <div class="input-group">
+                    <label for="dataSize">Veri Uzunluğu:</label>
+                    <select id="dataSize" onchange="updateInputPlaceholder()">
+                        <option value="8">8 Bit</option>
+                        <option value="16">16 Bit</option>
+                        <option value="32">32 Bit</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label for="dataInput">Veri (Binary):</label>
+                    <input type="text" id="dataInput" placeholder="8 bit binary girin (örn: 10110011)" maxlength="32">
+                </div>
+                <div class="input-group">
+                    <label for="hexInput">veya Hexadecimal:</label>
+                    <input type="text" id="hexInput" placeholder="Hex değer girin (örn: B3)" oninput="hexToBinary()">
+                </div>
+                <button class="btn" onclick="generateHammingCode()">Hamming Code Oluştur</button>
+                <button class="btn btn-warning" onclick="generateRandomData()">Rastgele Veri Oluştur</button>
+            </div>
+
+            <div class="panel">
+                <h2>💾 Bellek İşlemleri</h2>
+                <div class="input-group">
+                    <label for="errorPosition">Hata Pozisyonu (1-based):</label>
+                    <input type="text" id="errorPosition" placeholder="Hata eklenecek bit pozisyonu">
+                </div>
+                <button class="btn btn-danger" onclick="injectError()">Yapay Hata Oluştur</button>
+                <button class="btn btn-success" onclick="detectAndCorrect()">Hata Tespit & Düzelt</button>
+                <button class="btn" onclick="resetSimulation()">Sıfırla</button>
+            </div>
+
+            <div class="panel">
+                <h2>📊 Durum Bilgisi</h2>
+                <div id="statusInfo">
+                    <div class="info-box">
+                        <strong>Durum:</strong> Hamming Code oluşturulmadı. Lütfen veri girin.
+                    </div>
+                </div>
+                <div id="syndromeInfo" class="hidden">
+                    <h3>Sendrom Kelimesi:</h3>
+                    <div class="syndrome-display" id="syndromeDisplay"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-container">
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('visual')">🎨 Görsel Simülasyon</button>
+                <button class="tab" onclick="showTab('calculation')">🧮 Hesaplama Detayları</button>
+                <button class="tab" onclick="showTab('memory')">💾 Bellek Diyagramı</button>
+            </div>
+
+            <div id="visual" class="tab-content active">
+                <h3>Hamming Code Görselleştirme</h3>
+                <div id="originalDataDisplay">
+                    <h4>Orijinal Veri:</h4>
+                    <div class="bit-display" id="originalBits"></div>
+                </div>
+                <div id="hammingCodeDisplay" class="hidden">
+                    <h4>Hamming Code (Belleğe Yazılacak):</h4>
+                    <div class="bit-display" id="hammingBits"></div>
+                </div>
+                <div id="errorDataDisplay" class="hidden">
+                    <h4>Hatalı Veri (Bellekten Okunan):</h4>
+                    <div class="bit-display" id="errorBits"></div>
+                </div>
+                <div id="correctedDataDisplay" class="hidden">
+                    <h4>Düzeltilmiş Veri:</h4>
+                    <div class="bit-display" id="correctedBits"></div>
+                </div>
+            </div>
+
+            <div id="calculation" class="tab-content">
+                <h3>Hamming Code Hesaplama Detayları</h3>
+                <div id="calculationDetails">
+                    <div class="info-box">
+                        Hesaplama detayları Hamming Code oluşturulduktan sonra görüntülenecektir.
+                    </div>
+                </div>
+            </div>
+
+            <div id="memory" class="tab-content">
+                <h3>Bellek ve Hata Düzeltme Diyagramı</h3>
+                <div class="diagram">
+                    <div style="display: flex; align-items: center; justify-content: center; flex-wrap: wrap;">
+                        <div>
+                            <div class="memory-block">
+                                <strong>Data In</strong><br>
+                                <span id="diagramDataIn">-</span>
+                            </div>
+                            <div style="margin-top: 10px;">
+                                <span style="font-size: 0.8em;">f (Hamming Encoder)</span><br>
+                                <span style="font-size: 0.8em; color: #666;">K parity bits</span>
+                            </div>
+                        </div>
+                        <div class="arrow">➡️</div>
+                        <div class="memory-block" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                            <strong>Memory</strong><br>
+                            <span id="diagramMemory">-</span><br>
+                            <small>M data + K parity</small>
+                        </div>
+                        <div class="arrow">➡️</div>
+                        <div>
+                            <div class="memory-block">
+                                <strong>Data Out</strong><br>
+                                <span id="diagramDataOut">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 20px; display: flex; justify-content: center; align-items: center;">
+                        <div class="memory-block" style="background: #ffe0b2;">
+                            <strong>Compare</strong><br>
+                            <small>Syndrome</small>
+                        </div>
+                        <div class="arrow">⬅️</div>
+                        <div class="memory-block" style="background: #c8e6c9;">
+                            <strong>Corrector</strong><br>
+                            <small>Error Signal</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="detailedInfo" class="hidden">
+            <div class="panel">
+                <h2>🔍 Detaylı Analiz</h2>
+                <div id="analysisContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let originalData = '';
+        let hammingCode = '';
+        let errorData = '';
+        let correctedData = '';
+        let errorPosition = -1;
+        let dataSize = 8;
+        let parityBits = 0;
+        let totalBits = 0;
+
+        function updateInputPlaceholder() {
+            dataSize = parseInt(document.getElementById('dataSize').value);
+            document.getElementById('dataInput').placeholder = `${dataSize} bit binary girin (örn: ${'1'.repeat(dataSize)})`;
+            document.getElementById('dataInput').maxLength = dataSize;
+        }
+
+        function hexToBinary() {
+            const hex = document.getElementById('hexInput').value;
+            if (hex) {
+                const binary = parseInt(hex, 16).toString(2).padStart(dataSize, '0');
+                if (binary.length <= dataSize) {
+                    document.getElementById('dataInput').value = binary;
+                }
+            }
+        }
+
+        function generateRandomData() {
+            dataSize = parseInt(document.getElementById('dataSize').value);
+            let randomData = '';
+            for (let i = 0; i < dataSize; i++) {
+                randomData += Math.random() > 0.5 ? '1' : '0';
+            }
+            document.getElementById('dataInput').value = randomData;
+            document.getElementById('hexInput').value = parseInt(randomData, 2).toString(16).toUpperCase();
+            generateHammingCode();
+        }
+
+        function calculateParityBits(m) {
+            let k = 0;
+            while (Math.pow(2, k) < m + k + 1) {
+                k++;
+            }
+            return k;
+        }
+
+        function generateHammingCode() {
+            const input = document.getElementById('dataInput').value;
+            dataSize = parseInt(document.getElementById('dataSize').value);
+
+            if (input.length !== dataSize || !/^[01]+$/.test(input)) {
+                showStatus('Lütfen geçerli bir ' + dataSize + ' bit binary değer girin!', 'error');
+                return;
+            }
+
+            originalData = input;
+            parityBits = calculateParityBits(dataSize);
+            totalBits = dataSize + parityBits;
+
+            // Hamming code oluştur
+            let hamming = new Array(totalBits).fill('0');
+            let dataIndex = 0;
+
+            // Veri bitlerini parity olmayan pozisyonlara yerleştir
+            for (let i = 1; i <= totalBits; i++) {
+                if ((i & (i - 1)) !== 0) { // Power of 2 değilse (parity biti değilse)
+                    hamming[totalBits - i] = originalData[dataIndex];
+                    dataIndex++;
+                }
+            }
+
+            // Parity bitlerini hesapla
+            for (let i = 0; i < parityBits; i++) {
+                let parityPos = Math.pow(2, i);
+                let parity = 0;
+
+                for (let j = 1; j <= totalBits; j++) {
+                    if ((j & parityPos) !== 0) {
+                        parity ^= parseInt(hamming[totalBits - j]);
+                    }
+                }
+
+                hamming[totalBits - parityPos] = parity.toString();
+            }
+
+            hammingCode = hamming.join('');
+            errorData = hammingCode;
+            correctedData = hammingCode;
+
+            displayOriginalData();
+            displayHammingCode();
+            showCalculationDetails();
+            updateDiagram();
+
+            document.getElementById('hammingCodeDisplay').classList.remove('hidden');
+            document.getElementById('errorDataDisplay').classList.add('hidden');
+            document.getElementById('correctedDataDisplay').classList.add('hidden');
+            document.getElementById('detailedInfo').classList.add('hidden');
+
+            updateStep(2);
+            showStatus(`Hamming Code oluşturuldu! ${dataSize} veri biti + ${parityBits} parity biti = ${totalBits} toplam bit`, 'success');
+        }
+
+        function displayOriginalData() {
+            const container = document.getElementById('originalBits');
+            container.innerHTML = '';
+
+            for (let i = 0; i < originalData.length; i++) {
+                const bit = document.createElement('div');
+                bit.className = 'bit data';
+                bit.textContent = originalData[i];
+
+                const label = document.createElement('span');
+                label.className = 'bit-label';
+                label.textContent = `D${originalData.length - i}`;
+                bit.appendChild(label);
+
+                container.appendChild(bit);
+            }
+        }
+
+        function displayHammingCode() {
+            const container = document.getElementById('hammingBits');
+            container.innerHTML = '';
+
+            for (let i = 0; i < hammingCode.length; i++) {
+                const bit = document.createElement('div');
+                const pos = hammingCode.length - i;
+                const isParity = (pos & (pos - 1)) === 0;
+
+                bit.className = isParity ? 'bit parity' : 'bit data';
+                bit.textContent = hammingCode[i];
+
+                const label = document.createElement('span');
+                label.className = 'bit-label';
+                label.textContent = isParity ? `P${Math.log2(pos)}` : `D${pos - Math.floor(Math.log2(pos)) - 1}`;
+                bit.appendChild(label);
+
+                container.appendChild(bit);
+            }
+        }
+
+        function injectError() {
+            if (!hammingCode) {
+                showStatus('Önce Hamming Code oluşturun!', 'error');
+                return;
+            }
+
+            const posInput = document.getElementById('errorPosition').value;
+            if (!posInput || posInput < 1 || posInput > totalBits) {
+                showStatus(`Lütfen 1 ile ${totalBits} arasında bir pozisyon girin!`, 'error');
+                return;
+            }
+
+            errorPosition = parseInt(posInput);
+            errorData = hammingCode.substring(0, errorPosition - 1) + 
+                        (hammingCode[errorPosition - 1] === '0' ? '1' : '0') + 
+                        hammingCode.substring(errorPosition);
+
+            displayErrorData();
+            document.getElementById('errorDataDisplay').classList.remove('hidden');
+            document.getElementById('correctedDataDisplay').classList.add('hidden');
+            document.getElementById('detailedInfo').classList.add('hidden');
+
+            updateStep(3);
+            showStatus(`Bit ${errorPosition} pozisyonunda hata oluşturuldu! (0→1 veya 1→0)`, 'warning');
+        }
+
+        function displayErrorData() {
+            const container = document.getElementById('errorBits');
+            container.innerHTML = '';
+
+            for (let i = 0; i < errorData.length; i++) {
+                const bit = document.createElement('div');
+                const pos = errorData.length - i;
+                const isParity = (pos & (pos - 1)) === 0;
+                const isError = (i === errorData.length - errorPosition);
+
+                bit.className = isError ? 'bit error' : (isParity ? 'bit parity' : 'bit data');
+                bit.textContent = errorData[i];
+
+                const label = document.createElement('span');
+                label.className = 'bit-label';
+                label.textContent = isError ? `HATA!` : (isParity ? `P${Math.log2(pos)}` : `D${pos - Math.floor(Math.log2(pos)) - 1}`);
+                bit.appendChild(label);
+
+                container.appendChild(bit);
+            }
+        }
+
+        function detectAndCorrect() {
+            if (!errorData || errorPosition === -1) {
+                showStatus('Önce hata oluşturun!', 'error');
+                return;
+            }
+
+            // Sendrom hesapla
+            let syndrome = 0;
+            for (let i = 0; i < parityBits; i++) {
+                let parityPos = Math.pow(2, i);
+                let parity = 0;
+
+                for (let j = 1; j <= totalBits; j++) {
+                    if ((j & parityPos) !== 0) {
+                        parity ^= parseInt(errorData[totalBits - j]);
+                    }
+                }
+
+                if (parity !== 0) {
+                    syndrome += parityPos;
+                }
+            }
+
+            // Düzeltme
+            correctedData = errorData;
+            if (syndrome !== 0) {
+                const errorIndex = totalBits - syndrome;
+                correctedData = errorData.substring(0, errorIndex) + 
+                               (errorData[errorIndex] === '0' ? '1' : '0') + 
+                               errorData.substring(errorIndex + 1);
+            }
+
+            displayCorrectedData();
+            displaySyndrome(syndrome);
+            showAnalysis(syndrome);
+
+            document.getElementById('correctedDataDisplay').classList.remove('hidden');
+            document.getElementById('detailedInfo').classList.remove('hidden');
+
+            updateStep(4);
+
+            if (syndrome === errorPosition) {
+                showStatus(`Hata tespit edildi ve düzeltildi! Sendrom: ${syndrome.toString(2).padStart(parityBits, '0')} (${syndrome})`, 'success');
+            } else {
+                showStatus(`Sendrom: ${syndrome} - Hata pozisyonu: ${errorPosition}`, 'warning');
+            }
+        }
+
+        function displayCorrectedData() {
+            const container = document.getElementById('correctedBits');
+            container.innerHTML = '';
+
+            for (let i = 0; i < correctedData.length; i++) {
+                const bit = document.createElement('div');
+                const pos = correctedData.length - i;
+                const isParity = (pos & (pos - 1)) === 0;
+                const wasError = (i === correctedData.length - errorPosition);
+
+                bit.className = wasError ? 'bit corrected' : (isParity ? 'bit parity' : 'bit data');
+                bit.textContent = correctedData[i];
+
+                const label = document.createElement('span');
+                label.className = 'bit-label';
+                label.textContent = wasError ? `DÜZELTİLDİ` : (isParity ? `P${Math.log2(pos)}` : `D${pos - Math.floor(Math.log2(pos)) - 1}`);
+                bit.appendChild(label);
+
+                container.appendChild(bit);
+            }
+        }
+
+        function displaySyndrome(syndrome) {
+            const container = document.getElementById('syndromeDisplay');
+            container.innerHTML = '';
+
+            const syndromeBinary = syndrome.toString(2).padStart(parityBits, '0');
+
+            for (let i = 0; i < syndromeBinary.length; i++) {
+                const bit = document.createElement('div');
+                bit.className = 'syndrome-bit';
+                bit.textContent = syndromeBinary[i];
+                container.appendChild(bit);
+            }
+
+            document.getElementById('syndromeInfo').classList.remove('hidden');
+        }
+
+        function showAnalysis(syndrome) {
+            const container = document.getElementById('analysisContent');
+
+            let html = `
+                <div class="info-box ${syndrome !== 0 ? 'success-box' : 'error-box'}">
+                    <h4>Sendrom Analizi</h4>
+                    <p><strong>Sendrom Değeri:</strong> ${syndrome} (Binary: ${syndrome.toString(2).padStart(parityBits, '0')})</p>
+                    <p><strong>Hata Pozisyonu:</strong> ${syndrome !== 0 ? syndrome + ' (Tespit Edildi!)' : 'Yok (0 Hata)'}</p>
+                    <p><strong>Orijinal Hata Pozisyonu:</strong> ${errorPosition}</p>
+                    <p><strong>Doğrulama:</strong> ${syndrome === errorPosition ? '✅ Sendrom doğru hata pozisyonunu gösteriyor!' : '❌ Hata!'}</p>
+                </div>
+
+                <div class="info-box">
+                    <h4>Parity Bit Kontrolü</h4>
+                    <table class="calculation-table">
+                        <tr>
+                            <th>Parity Biti</th>
+                            <th>Kontrol Edilen Pozisyonlar</th>
+                            <th>Hesaplanan Parity</th>
+                            <th>Alınan Parity</th>
+                            <th>Durum</th>
+                        </tr>
+            `;
+
+            for (let i = 0; i < parityBits; i++) {
+                let parityPos = Math.pow(2, i);
+                let calculated = 0;
+                let received = 0;
+                let positions = [];
+
+                for (let j = 1; j <= totalBits; j++) {
+                    if ((j & parityPos) !== 0) {
+                        positions.push(j);
+                        calculated ^= parseInt(hammingCode[totalBits - j]);
+                        received ^= parseInt(errorData[totalBits - j]);
+                    }
+                }
+
+                const match = calculated === received;
+                html += `
+                    <tr>
+                        <td>P${i} (Pozisyon ${parityPos})</td>
+                        <td>${positions.join(', ')}</td>
+                        <td>${calculated}</td>
+                        <td>${received}</td>
+                        <td style="color: ${match ? 'green' : 'red'}">${match ? '✅ Doğru' : '❌ Hata'}</td>
+                    </tr>
+                `;
+            }
+
+            html += `</table></div>`;
+            container.innerHTML = html;
+        }
+
+        function showCalculationDetails() {
+            const container = document.getElementById('calculationDetails');
+
+            let html = `
+                <div class="info-box">
+                    <h4>Hamming Code Yapılandırması</h4>
+                    <p><strong>Veri Bitleri (m):</strong> ${dataSize}</p>
+                    <p><strong>Parity Bitleri (k):</strong> ${parityBits} (2^k ≥ m + k + 1 formülünden)</p>
+                    <p><strong>Toplam Bit:</strong> ${totalBits}</p>
+                </div>
+
+                <div class="info-box">
+                    <h4>Pozisyon Atamaları</h4>
+                    <table class="calculation-table">
+                        <tr>
+                            <th>Pozisyon</th>
+                            <th>Tip</th>
+                            <th>Değer</th>
+                            <th>Açıklama</th>
+                        </tr>
+            `;
+
+            let dataIndex = 1;
+            for (let i = totalBits; i >= 1; i--) {
+                const isParity = (i & (i - 1)) === 0;
+                html += `
+                    <tr>
+                        <td>${i}</td>
+                        <td>${isParity ? 'Parity' : 'Veri'}</td>
+                        <td>${hammingCode[totalBits - i]}</td>
+                        <td>${isParity ? `P${Math.log2(i)} = ${hammingCode[totalBits - i]}` : `D${dataIndex++} = ${hammingCode[totalBits - i]}`}</td>
+                    </tr>
+                `;
+            }
+
+            html += `</table></div>`;
+            container.innerHTML = html;
+        }
+
+        function updateDiagram() {
+            document.getElementById('diagramDataIn').textContent = originalData;
+            document.getElementById('diagramMemory').textContent = hammingCode;
+            document.getElementById('diagramDataOut').textContent = correctedData || '-';
+        }
+
+        function updateDiagram() {
+            document.getElementById('diagramDataIn').textContent = originalData || '-';
+            document.getElementById('diagramMemory').textContent = hammingCode || '-';
+            document.getElementById('diagramDataOut').textContent = correctedData || '-';
+        }
+
+        function showTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        function updateStep(step) {
+            for (let i = 1; i <= 4; i++) {
+                const stepEl = document.getElementById(`step${i}`);
+                if (i < step) {
+                    stepEl.className = 'step completed';
+                } else if (i === step) {
+                    stepEl.className = 'step active';
+                } else {
+                    stepEl.className = 'step';
+                }
+            }
+        }
+
+        function showStatus(message, type) {
+            const container = document.getElementById('statusInfo');
+            const className = type === 'error' ? 'error-box' : (type === 'warning' ? 'warning-box' : 'success-box');
+            container.innerHTML = `<div class="info-box ${className}"><strong>Durum:</strong> ${message}</div>`;
+        }
+
+        function resetSimulation() {
+            originalData = '';
+            hammingCode = '';
+            errorData = '';
+            correctedData = '';
+            errorPosition = -1;
+
+            document.getElementById('dataInput').value = '';
+            document.getElementById('hexInput').value = '';
+            document.getElementById('errorPosition').value = '';
+
+            document.getElementById('originalBits').innerHTML = '';
+            document.getElementById('hammingBits').innerHTML = '';
+            document.getElementById('errorBits').innerHTML = '';
+            document.getElementById('correctedBits').innerHTML = '';
+
+            document.getElementById('hammingCodeDisplay').classList.add('hidden');
+            document.getElementById('errorDataDisplay').classList.add('hidden');
+            document.getElementById('correctedDataDisplay').classList.add('hidden');
+            document.getElementById('detailedInfo').classList.add('hidden');
+            document.getElementById('syndromeInfo').classList.add('hidden');
+
+            updateStep(1);
+            showStatus('Simülasyon sıfırlandı. Yeni veri girin.', 'info');
+            updateDiagram();
+        }
+
+        // Sayfa yüklendiğinde
+        updateInputPlaceholder();
+    </script>
+</body>
+</html>
